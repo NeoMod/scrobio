@@ -10,6 +10,14 @@ Unofficial companion, not affiliated with Scrob, Stremio or AIOMetadata.
 - **Survives Scrob restarts.** The last good copy is served while Scrob is down.
 - **Small.** One file, no npm packages, no database.
 
+![Stremio home screen with a Watchlist row and a My Lists row from Scrob](docs/home.png)
+
+![The My Lists row in Discover, with a menu to pick one Scrob list](docs/pick-a-list.png)
+
+*Scrobio installed as a plain addon in Stremio Web. Titles and posters are invented for the demo.*
+
+> **Row names:** Stremio always adds the catalog type after a row's name. Installed as a plain addon, as shown here, rows end in "- All". Through AIOMetadata they end in "- Mix", unless you choose another word with [`DISPLAY_TYPE`](#optional-settings) or change the display type in AIOMetadata.
+
 ## Install
 
 You need Docker, a running Scrob, and an HTTPS address for the bridge (a reverse proxy or tunnel).
