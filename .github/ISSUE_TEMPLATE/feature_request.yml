@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest something Scrobio should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation, rather than the solution.
+      placeholder: I'd like one of my lists to have its own row on the home screen.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Scrobio help?
+      description: Scrobio is read-only by design, so it won't change anything in Scrob.
+  - type: dropdown
+    id: route
+    attributes:
+      label: How do you use Scrobio?
+      options:
+        - Through AIOMetadata
+        - As a plain Stremio addon
+        - Another app
+    validations:
+      required: true

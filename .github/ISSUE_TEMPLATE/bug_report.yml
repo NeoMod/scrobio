@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in Scrobio doesn't work as the README says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Don't post your bridge URL, `ACCESS_TOKEN` or Scrob API key.** Anyone with the URL can see your lists. Replace the token with `TOKEN` in logs, addresses and screenshots. If you post it by accident, change `ACCESS_TOKEN` right away: editing the issue doesn't remove it from the history.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: A title I added to a list an hour ago doesn't appear in Stremio.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add a title to a list in Scrob
+        2. Wait 20 minutes
+        3. Open My Lists in Stremio
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: How do you use Scrobio?
+      options:
+        - Through AIOMetadata
+        - As a plain Stremio addon
+        - Another app
+    validations:
+      required: true
+  - type: dropdown
+    id: manifest
+    attributes:
+      label: What does your bridge URL ending in /manifest.json show?
+      description: Open it in a browser. This tells whether the problem is before or after Scrobio.
+      options:
+        - My lists, correctly
+        - My lists, but something is wrong or missing
+        - '"Scrob could not be read"'
+        - '"Not found"'
+        - It doesn't open at all
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Scrobio, Scrob and, if you use it, AIOMetadata.
+      placeholder: Scrobio 1.0.0, Scrob x.y.z, AIOMetadata 4.3.1
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Container log
+      description: "`docker logs --tail 50 scrobio`"
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed tokens, API keys and private addresses from everything above
+          required: true

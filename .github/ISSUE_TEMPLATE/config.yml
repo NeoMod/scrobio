@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Problem with Scrob itself
+    url: https://github.com/ellite/scrob/issues
+    about: Syncing, missing titles in Scrob, accounts. Scrobio only reads lists that Scrob already has.
+  - name: Problem with AIOMetadata itself
+    url: https://github.com/cedya77/aiometadata/issues
+    about: Posters, metadata and other catalogs. Scrobio only provides the Watchlist and My Lists rows.
