@@ -20,15 +20,15 @@ Unofficial companion, not affiliated with Scrob, Stremio or AIOMetadata.
 
 ## Install
 
-You need Docker, a running Scrob, and an HTTPS address for the bridge (a reverse proxy or tunnel).
+You need Docker, a running Scrob, and an HTTPS address for Scrobio (a reverse proxy or tunnel).
 
 1. Copy `docker-compose.yml` and `.env.example` to a folder and rename `.env.example` to `.env`.
 2. Fill in `.env`:
 
    | Variable | What it is |
    |---|---|
-   | `SCROB_URL` | Where the bridge finds Scrob, such as `http://scrob:7330` |
-   | `PUBLIC_URL` | The HTTPS address of the bridge, such as `https://lists.example.com` |
+   | `SCROB_URL` | Where Scrobio finds Scrob, such as `http://scrob:7330` |
+   | `PUBLIC_URL` | The HTTPS address of Scrobio, such as `https://lists.example.com` |
    | `SCROB_API_KEY` | Your Scrob API key: the `api_key=` value in the webhook URLs under **Connections** |
    | `ACCESS_TOKEN` | Secret part of your URL, 16+ characters: `openssl rand -hex 24` |
 
@@ -44,7 +44,7 @@ You need Docker, a running Scrob, and an HTTPS address for the bridge (a reverse
 
 You get two rows: **Watchlist**, and **My Lists** with a menu in Discover to pick one list. AIOMetadata's "hide watched" and "hide unreleased" filters are off for these rows, so they don't remove titles you listed yourself.
 
-If AIOMetadata reaches the bridge at a private address, add that host to its `OUTBOUND_ALLOWED_PRIVATE_HOSTS`.
+If AIOMetadata reaches Scrobio at a private address, add that host to its `OUTBOUND_ALLOWED_PRIVATE_HOSTS`.
 
 ## Use it without AIOMetadata
 
@@ -75,14 +75,27 @@ Users can share one AIOMetadata configuration. Tag each person's two rows with t
 
 ## Security
 
-Your bridge URL works like a password: anyone who has it can see your lists. Use HTTPS, and don't post the URL in issues or screenshots. If it leaks, change `ACCESS_TOKEN` and import again. Your Scrob API key is never part of any response.
+- **Access:** each user's lists are available only through a URL containing their `ACCESS_TOKEN`. Anyone with that URL can view the lists, so treat it like a password and serve it over HTTPS.
+- **Permissions:** Scrobio never writes to Scrob, and the Scrob API key is never included in a response.
+- **Container:** it runs as a non-root user. The provided compose file also makes the filesystem read-only and drops all Linux capabilities.
+- **Replacing a token:** set a new `ACCESS_TOKEN`, run `docker compose up -d`, then import again in AIOMetadata or reinstall the addon. The old URL stops working immediately.
 
-## Development
+## Contributing
 
-`npm test` runs the tests (Node 22+, nothing to install). To release, set the version in `package.json`, commit, and push a matching tag such as `v1.0.0`. GitHub Actions then publishes the image for amd64 and arm64.
+Bug reports, ideas and pull requests are welcome. Please [open an issue](https://github.com/NeoMod/scrobio/issues/new/choose) before starting on a larger change, and remove tokens and API keys from logs and screenshots.
+
+Scrobio is a single file, `bridge.mjs`, with no dependencies. With Node.js 22 or later:
+
+```bash
+git clone https://github.com/NeoMod/scrobio.git
+cd scrobio
+npm test
+```
+
+The tests use a simulated Scrob server, so you don't need a running instance. Contributions are accepted under the project's license.
 
 ## License
 
 Copyright (C) 2026 NeoMod and Scrobio contributors.
 
-[AGPL-3.0](LICENSE). You can use, change and share Scrobio. If you distribute a modified version, or let others use one over a network, you must offer them its source under the same licence.
+[AGPL-3.0](LICENSE). You can use, change and share Scrobio. If you distribute a modified version, or let others use one over a network, you must offer them its source under the same license.
