@@ -1,0 +1,14 @@
+{
+  "name": "scrobio",
+  "version": "1.0.0",
+  "description": "Your Scrob watchlist and lists as Stremio catalogs. Unofficial.",
+  "license": "AGPL-3.0-only",
+  "repository": "github:NeoMod/scrobio",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node bridge.mjs",
+    "test": "node --test"
+  }
+}

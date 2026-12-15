@@ -1,0 +1,80 @@
+# Scrobio
+
+Shows your [Scrob](https://github.com/ellite/scrob) watchlist and personal lists as catalogs in Stremio, either through [AIOMetadata](https://github.com/cedya77/aiometadata) or as a plain Stremio addon.
+
+Unofficial companion, not affiliated with Scrob, Stremio or AIOMetadata.
+
+- **Stays in sync.** Add a title to a list in Scrob and it appears in Stremio.
+- **Read-only.** It only sends GET requests to Scrob.
+- **Several users.** One container serves up to nine Scrob users, each with a private URL.
+- **Survives Scrob restarts.** The last good copy is served while Scrob is down.
+- **Small.** One file, no npm packages, no database.
+
+## Install
+
+You need Docker, a running Scrob, and an HTTPS address for the bridge (a reverse proxy or tunnel).
+
+1. Copy `docker-compose.yml` and `.env.example` to a folder and rename `.env.example` to `.env`.
+2. Fill in `.env`:
+
+   | Variable | What it is |
+   |---|---|
+   | `SCROB_URL` | Where the bridge finds Scrob, such as `http://scrob:7330` |
+   | `PUBLIC_URL` | The HTTPS address of the bridge, such as `https://lists.example.com` |
+   | `SCROB_API_KEY` | Your Scrob API key: the `api_key=` value in the webhook URLs under **Connections** |
+   | `ACCESS_TOKEN` | Secret part of your URL, 16+ characters: `openssl rand -hex 24` |
+
+3. If Scrob or your proxy runs in Docker, join its network: see the commented lines in `docker-compose.yml`.
+4. Run `docker compose up -d` and point your proxy at port 7010.
+5. Open `https://lists.example.com/<ACCESS_TOKEN>/manifest.json`. You should see the names of your lists.
+
+## Use it with AIOMetadata (recommended)
+
+1. Go to **Catalogs > Import > From URL** and enter `https://lists.example.com/<ACCESS_TOKEN>/aiometadata.json`.
+2. Choose **Replace**. It puts the Scrob rows first and keeps your other catalogs.
+3. Save, then reinstall AIOMetadata in Stremio.
+
+You get two rows: **Watchlist**, and **My Lists** with a menu in Discover to pick one list. AIOMetadata's "hide watched" and "hide unreleased" filters are off for these rows, so they don't remove titles you listed yourself.
+
+If AIOMetadata reaches the bridge at a private address, add that host to its `OUTBOUND_ALLOWED_PRIVATE_HOSTS`.
+
+## Use it without AIOMetadata
+
+Install `https://lists.example.com/<ACCESS_TOKEN>/manifest.json` as an addon. You get the two rows above plus one row per list. Titles Scrob knows only by TMDB or TVDB id need a metadata addon that understands those ids.
+
+## What updates by itself
+
+| Change in Scrob | What to do |
+|---|---|
+| Title added or removed | Nothing. It takes about 5 minutes, or 20 through AIOMetadata |
+| List created, renamed or deleted | Import again in AIOMetadata, then reinstall the addon in Stremio |
+
+Seasons and episodes in a list appear as their show.
+
+## Several users
+
+Set `SCROB_API_KEY_2` and `ACCESS_TOKEN_2` for the second user. For more, add `_3` to `_9` to both `.env` and `docker-compose.yml`. Each token opens only that user's lists. Keep the numbers stable: they are part of the catalog ids.
+
+Users can share one AIOMetadata configuration. Tag each person's two rows with their own tag and everything else with a common one, then have each person install a link limited to their tags. AIOMetadata's plain install link ignores tags and shows everyone's rows.
+
+## Optional settings
+
+| Variable | Default | |
+|---|---|---|
+| `DISPLAY_TYPE` | `mix` | The word Stremio shows after the row name: "My Lists - Mix". Stremio always shows one |
+| `CACHE_SECONDS` | `300` | How long lists are kept before Scrob is asked again |
+| `PORT` | `7010` | Port inside the container |
+
+## Security
+
+Your bridge URL works like a password: anyone who has it can see your lists. Use HTTPS, and don't post the URL in issues or screenshots. If it leaks, change `ACCESS_TOKEN` and import again. Your Scrob API key is never part of any response.
+
+## Development
+
+`npm test` runs the tests (Node 22+, nothing to install). To release, set the version in `package.json`, commit, and push a matching tag such as `v1.0.0`. GitHub Actions then publishes the image for amd64 and arm64.
+
+## License
+
+Copyright (C) 2026 NeoMod and Scrobio contributors.
+
+[AGPL-3.0](LICENSE). You can use, change and share Scrobio. If you distribute a modified version, or let others use one over a network, you must offer them its source under the same licence.
