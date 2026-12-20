@@ -8,7 +8,7 @@
 //
 // Catalogs:
 //   scrob_watchlist   your Scrob Watchlist
-//   scrob_lists       every other list in one row; the genre filter picks a list
+//   scrob_lists       every other list in one row, minus MY_LISTS_EXCLUDE; the genre filter picks a list
 //   scrob_list_<id>   each list as a row of its own
 //
 // Several Scrob users: add SCROB_API_KEY_2 and ACCESS_TOKEN_2, then _3 and so on up to _9.
@@ -29,6 +29,8 @@ const PUBLIC_URL = env('PUBLIC_URL').replace(/\/+$/, '');
 // The word Stremio puts after the row name ("My Lists - Mix"); it cannot be left out.
 const DISPLAY_TYPE = env('DISPLAY_TYPE') || 'mix';
 const PORT = Number(env('PORT') || 7010);
+// Lists left out of the combined My Lists row (comma-separated names, case ignored). They keep their own rows.
+const MY_LISTS_EXCLUDE = new Set(env('MY_LISTS_EXCLUDE').split(',').map((name) => name.trim().toLowerCase()).filter(Boolean));
 const CACHE_MS = Number(env('CACHE_SECONDS') || 300) * 1000;
 const RETRY_MS = Math.min(CACHE_MS, 30_000);
 const PAGE_SIZE = 40;
@@ -163,7 +165,7 @@ function catalogMetas(lists, id, genre) {
   const own = lists.filter((list) => !list.watchlist);
   if (id === 'scrob_lists') {
     const wanted = (genre ?? '').trim().toLowerCase();
-    if (!wanted || wanted === 'none') return allLists(own);
+    if (!wanted || wanted === 'none') return allLists(own.filter((list) => !MY_LISTS_EXCLUDE.has(list.name.toLowerCase())));
     return own.find((list) => list.name.toLowerCase() === wanted)?.metas ?? [];
   }
   const listId = /^scrob_list_(\d+)$/.exec(id)?.[1];
