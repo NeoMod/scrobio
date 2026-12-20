@@ -19,6 +19,7 @@ const accounts = {
     2: { name: 'Sci-Fi / Cult 100%', items: [item('2026-01-01', matrix), item('2026-01-02', show), item('2026-01-03', episode)] },
     3: { name: 'By hand', items: [item('2026-01-01', heat, 1), item('2026-01-02', matrix, 2)] },
     4: { name: 'by hand', items: [] },
+    5: { name: 'Seen', items: [item('2026-01-01', { type: 'movie', title: 'Alien', tmdb_id: 348 })] },
   },
   'key-marco': { 9: { name: 'Anime', items: [item('2026-01-01', { type: 'series', title: 'Only TVDB', tvdb_id: 81189 })] } },
 };
@@ -50,7 +51,7 @@ before(async () => {
   base = `http://127.0.0.1:${port}`;
   bridge = spawn(process.execPath, [BRIDGE], {
     env: {
-      PORT: String(port), SCROB_URL: `http://127.0.0.1:${scrobPort}/`, PUBLIC_URL: 'https://lists.example.com/', CACHE_SECONDS: '1',
+      PORT: String(port), SCROB_URL: `http://127.0.0.1:${scrobPort}/`, PUBLIC_URL: 'https://lists.example.com/', CACHE_SECONDS: '1', MY_LISTS_EXCLUDE: ' seen ,nothing',
       SCROB_API_KEY: 'key-anna', ACCESS_TOKEN: ANNA, SCROB_API_KEY_2: 'key-marco', ACCESS_TOKEN_2: MARCO, SCROB_API_KEY_3: '', ACCESS_TOKEN_3: '',
     },
     stdio: ['ignore', 'pipe', 'ignore'],
@@ -68,8 +69,8 @@ test('manifest lists the watchlist, all lists, then each list', async () => {
   const { body } = await get(`/${ANNA}/manifest.json`);
   assert.equal(body.id, 'org.scrob.bridge');
   assert.deepEqual(body.catalogs.slice(0, 2).map((c) => c.id), ['scrob_watchlist', 'scrob_lists']);
-  assert.equal(body.catalogs.length, 5);
-  assert.deepEqual([...body.catalogs[1].extra[0].options].sort(), ['By hand', 'Sci-Fi / Cult 100%', 'by hand (2)'].sort());
+  assert.equal(body.catalogs.length, 6);
+  assert.deepEqual([...body.catalogs[1].extra[0].options].sort(), ['By hand', 'Sci-Fi / Cult 100%', 'Seen', 'by hand (2)'].sort());
 });
 
 test('picks a list by name, newest first, with an episode standing for its show', async () => {
@@ -85,6 +86,12 @@ test('a list ordered by hand keeps its order', async () => {
 test('the combined row has no repeats and pages', async () => {
   assert.deepEqual(names(await get(`/${ANNA}/catalog/all/scrob_lists.json`)).sort(), ['Breaking Bad', 'Heat', 'The Matrix']);
   assert.deepEqual(names(await get(`/${ANNA}/catalog/all/scrob_lists/skip=2.json`)).length, 1);
+});
+
+test('an excluded list stays out of the combined row but keeps its own row and picker entry', async () => {
+  assert.ok(!names(await get(`/${ANNA}/catalog/all/scrob_lists.json`)).includes('Alien'));
+  assert.deepEqual(names(await get(`/${ANNA}/catalog/all/scrob_lists/genre=Seen.json`)), ['Alien']);
+  assert.deepEqual(names(await get(`/${ANNA}/catalog/all/scrob_list_5.json`)), ['Alien']);
 });
 
 test('users never see each other', async () => {

@@ -71,6 +71,7 @@ Users can share one AIOMetadata configuration. Tag each person's two rows with t
 |---|---|---|
 | `DISPLAY_TYPE` | `mix` | The word Stremio shows after the row name: "My Lists - Mix". Stremio always shows one |
 | `CACHE_SECONDS` | `300` | How long lists are kept before Scrob is asked again |
+| `MY_LISTS_EXCLUDE` | | Lists to leave out of the combined My Lists row, by name, separated by commas: `Watched Movies,Watched Shows`. Case is ignored. They keep their own rows and stay in the row's list picker |
 | `PORT` | `7010` | Port inside the container |
 
 ## Security

@@ -24,6 +24,7 @@ services:
       ACCESS_TOKEN_2: ${ACCESS_TOKEN_2:-}
       DISPLAY_TYPE: ${DISPLAY_TYPE:-mix}
       CACHE_SECONDS: ${CACHE_SECONDS:-300}
+      MY_LISTS_EXCLUDE: ${MY_LISTS_EXCLUDE:-}
 
     # To reach Scrob or your proxy by container name, join their network:
     # networks:
