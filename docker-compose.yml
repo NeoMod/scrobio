@@ -19,12 +19,13 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL}
       SCROB_API_KEY: ${SCROB_API_KEY:?Set SCROB_API_KEY}
       ACCESS_TOKEN: ${ACCESS_TOKEN:?Set ACCESS_TOKEN}
-      # For a third user add SCROB_API_KEY_3 and ACCESS_TOKEN_3 here, up to _9.
+      MY_LISTS_EXCLUDE: ${MY_LISTS_EXCLUDE:-}
+      # For a third user add the same three variables ending in _3 here, up to _9.
       SCROB_API_KEY_2: ${SCROB_API_KEY_2:-}
       ACCESS_TOKEN_2: ${ACCESS_TOKEN_2:-}
+      MY_LISTS_EXCLUDE_2: ${MY_LISTS_EXCLUDE_2:-}
       DISPLAY_TYPE: ${DISPLAY_TYPE:-mix}
       CACHE_SECONDS: ${CACHE_SECONDS:-300}
-      MY_LISTS_EXCLUDE: ${MY_LISTS_EXCLUDE:-}
 
     # To reach Scrob or your proxy by container name, join their network:
     # networks:

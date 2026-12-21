@@ -7,6 +7,7 @@ Unofficial companion, not affiliated with Scrob, Stremio or AIOMetadata.
 - **Stays in sync.** Add a title to a list in Scrob and it appears in Stremio.
 - **Read-only.** It only sends GET requests to Scrob.
 - **Several users.** One container serves up to nine Scrob users, each with a private URL.
+- **You choose what gets mixed.** Each user can [keep lists out of the My Lists row](#leave-lists-out-of-my-lists).
 - **Survives Scrob restarts.** The last good copy is served while Scrob is down.
 - **Small.** One file, no npm packages, no database.
 
@@ -59,9 +60,23 @@ Install `https://lists.example.com/<ACCESS_TOKEN>/manifest.json` as an addon. Yo
 
 Seasons and episodes in a list appear as their show.
 
+## Leave lists out of My Lists
+
+The My Lists row mixes all your lists except the Watchlist. To keep some out, such as long lists of titles you have already watched, name them in `.env`, separated by commas, and run `docker compose up -d`:
+
+```bash
+MY_LISTS_EXCLUDE=Watched Movies,Watched Shows
+```
+
+Excluded lists stay in the row's Discover menu and, in the plain addon, keep their own rows.
+
+- **Each user has their own setting.** `MY_LISTS_EXCLUDE` applies only to the first user. Use `MY_LISTS_EXCLUDE_2` for the second, and so on up to `_9`.
+- **Names must match in full.** Upper and lower case don't matter. If you rename a list in Scrob, update the setting too.
+- **Names containing a comma don't work.** The comma always separates names, and quotes or backslashes don't change that: `Crime, Drama` is read as two lists, `Crime` and `Drama`. To exclude such a list, rename it in Scrob without the comma.
+
 ## Several users
 
-Set `SCROB_API_KEY_2` and `ACCESS_TOKEN_2` for the second user. For more, add `_3` to `_9` to both `.env` and `docker-compose.yml`. Each token opens only that user's lists. Keep the numbers stable: they are part of the catalog ids.
+Set `SCROB_API_KEY_2` and `ACCESS_TOKEN_2` for the second user. To leave lists out of their My Lists row, set `MY_LISTS_EXCLUDE_2`. For more users, add the same variables ending in `_3` to `_9` to both `.env` and `docker-compose.yml`. Each token opens only that user's lists. Keep the numbers stable: they are part of the catalog ids.
 
 Users can share one AIOMetadata configuration. Tag each person's two rows with their own tag and everything else with a common one, then have each person install a link limited to their tags. AIOMetadata's plain install link ignores tags and shows everyone's rows.
 
@@ -71,7 +86,7 @@ Users can share one AIOMetadata configuration. Tag each person's two rows with t
 |---|---|---|
 | `DISPLAY_TYPE` | `mix` | The word Stremio shows after the row name: "My Lists - Mix". Stremio always shows one |
 | `CACHE_SECONDS` | `300` | How long lists are kept before Scrob is asked again |
-| `MY_LISTS_EXCLUDE` | | Lists to leave out of the combined My Lists row, by name, separated by commas: `Watched Movies,Watched Shows`. Case is ignored. They keep their own rows and stay in the row's list picker |
+| `MY_LISTS_EXCLUDE` | | Lists to [leave out of the My Lists row](#leave-lists-out-of-my-lists), separated by commas. First user only; `MY_LISTS_EXCLUDE_2` to `_9` for the others |
 | `PORT` | `7010` | Port inside the container |
 
 ## Security

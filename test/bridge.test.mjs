@@ -21,7 +21,11 @@ const accounts = {
     4: { name: 'by hand', items: [] },
     5: { name: 'Seen', items: [item('2026-01-01', { type: 'movie', title: 'Alien', tmdb_id: 348 })] },
   },
-  'key-marco': { 9: { name: 'Anime', items: [item('2026-01-01', { type: 'series', title: 'Only TVDB', tvdb_id: 81189 })] } },
+  'key-marco': {
+    9: { name: 'Anime', items: [item('2026-01-01', { type: 'series', title: 'Only TVDB', tvdb_id: 81189 })] },
+    10: { name: 'Seen', items: [item('2026-01-01', { type: 'movie', title: 'Dune', tmdb_id: 438631 })] },
+    11: { name: 'By hand', items: [item('2026-01-01', { type: 'movie', title: 'Tenet', tmdb_id: 577922 })] },
+  },
 };
 
 let scrob, bridge, base, scrobDown = false, scrobRequests = 0;
@@ -52,7 +56,7 @@ before(async () => {
   bridge = spawn(process.execPath, [BRIDGE], {
     env: {
       PORT: String(port), SCROB_URL: `http://127.0.0.1:${scrobPort}/`, PUBLIC_URL: 'https://lists.example.com/', CACHE_SECONDS: '1', MY_LISTS_EXCLUDE: ' seen ,nothing',
-      SCROB_API_KEY: 'key-anna', ACCESS_TOKEN: ANNA, SCROB_API_KEY_2: 'key-marco', ACCESS_TOKEN_2: MARCO, SCROB_API_KEY_3: '', ACCESS_TOKEN_3: '',
+      SCROB_API_KEY: 'key-anna', ACCESS_TOKEN: ANNA, SCROB_API_KEY_2: 'key-marco', ACCESS_TOKEN_2: MARCO, MY_LISTS_EXCLUDE_2: 'By Hand', SCROB_API_KEY_3: '', ACCESS_TOKEN_3: '',
     },
     stdio: ['ignore', 'pipe', 'ignore'],
   });
@@ -94,10 +98,17 @@ test('an excluded list stays out of the combined row but keeps its own row and p
   assert.deepEqual(names(await get(`/${ANNA}/catalog/all/scrob_list_5.json`)), ['Alien']);
 });
 
+test('each user excludes only their own lists', async () => {
+  // Both have lists named Seen and By hand: Anna excludes the first, Marco the second.
+  assert.deepEqual(names(await get(`/${ANNA}/catalog/all/scrob_lists.json`)).sort(), ['Breaking Bad', 'Heat', 'The Matrix']);
+  assert.deepEqual(names(await get(`/${MARCO}/catalog/all/scrob_lists.json`)).sort(), ['Dune', 'Only TVDB']);
+  assert.deepEqual(names(await get(`/${MARCO}/catalog/all/scrob_lists/genre=By%20hand.json`)), ['Tenet']);
+});
+
 test('users never see each other', async () => {
   const { body } = await get(`/${MARCO}/manifest.json`);
   assert.equal(body.id, 'org.scrob.bridge_2');
-  assert.deepEqual(names(await get(`/${MARCO}/catalog/all/scrob_lists.json`)), ['Only TVDB']);
+  assert.deepEqual([...body.catalogs[1].extra[0].options].sort(), ['Anime', 'By hand', 'Seen']);
   assert.equal((await get(`/${MARCO}/catalog/all/scrob_list_2.json`)).status, 404);
 });
 

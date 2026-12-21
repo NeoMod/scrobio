@@ -8,11 +8,11 @@
 //
 // Catalogs:
 //   scrob_watchlist   your Scrob Watchlist
-//   scrob_lists       every other list in one row, minus MY_LISTS_EXCLUDE; the genre filter picks a list
+//   scrob_lists       every other list in one row, minus the user's MY_LISTS_EXCLUDE; the genre filter picks a list
 //   scrob_list_<id>   each list as a row of its own
 //
 // Several Scrob users: add SCROB_API_KEY_2 and ACCESS_TOKEN_2, then _3 and so on up to _9.
-// Each token opens only the lists of its own API key.
+// Each token opens only the lists of its own API key. MY_LISTS_EXCLUDE takes the same suffixes.
 //
 // Needs Node 22+, no packages.
 
@@ -29,18 +29,19 @@ const PUBLIC_URL = env('PUBLIC_URL').replace(/\/+$/, '');
 // The word Stremio puts after the row name ("My Lists - Mix"); it cannot be left out.
 const DISPLAY_TYPE = env('DISPLAY_TYPE') || 'mix';
 const PORT = Number(env('PORT') || 7010);
-// Lists left out of the combined My Lists row (comma-separated names, case ignored). They keep their own rows.
-const MY_LISTS_EXCLUDE = new Set(env('MY_LISTS_EXCLUDE').split(',').map((name) => name.trim().toLowerCase()).filter(Boolean));
 const CACHE_MS = Number(env('CACHE_SECONDS') || 300) * 1000;
 const RETRY_MS = Math.min(CACHE_MS, 30_000);
 const PAGE_SIZE = 40;
 
 const digest = (value) => createHash('sha256').update(value).digest();
 
+// Lists a user leaves out of their combined My Lists row (comma-separated names, case ignored). They keep their own rows.
+const excluded = (suffix) => new Set(env(`MY_LISTS_EXCLUDE${suffix}`).split(',').map((name) => name.trim().toLowerCase()).filter(Boolean));
+
 const users = ['', '_2', '_3', '_4', '_5', '_6', '_7', '_8', '_9']
   .map((suffix) => ({ suffix, apiKey: env(`SCROB_API_KEY${suffix}`), token: env(`ACCESS_TOKEN${suffix}`) }))
   .filter(({ suffix, apiKey, token }) => !suffix || apiKey || token)
-  .map((user) => ({ ...user, tokenDigest: digest(user.token), cache: { until: 0, lists: null }, loading: null }));
+  .map((user) => ({ ...user, tokenDigest: digest(user.token), exclude: excluded(user.suffix), cache: { until: 0, lists: null }, loading: null }));
 
 const problems = [
   !/^https?:\/\//.test(SCROB_URL) && 'SCROB_URL must be a full http(s) URL',
@@ -160,12 +161,12 @@ function allLists(lists) {
   return [...out.values()];
 }
 
-function catalogMetas(lists, id, genre) {
+function catalogMetas(user, lists, id, genre) {
   if (id === 'scrob_watchlist') return lists.find((list) => list.watchlist)?.metas ?? [];
   const own = lists.filter((list) => !list.watchlist);
   if (id === 'scrob_lists') {
     const wanted = (genre ?? '').trim().toLowerCase();
-    if (!wanted || wanted === 'none') return allLists(own.filter((list) => !MY_LISTS_EXCLUDE.has(list.name.toLowerCase())));
+    if (!wanted || wanted === 'none') return allLists(own.filter((list) => !user.exclude.has(list.name.toLowerCase())));
     return own.find((list) => list.name.toLowerCase() === wanted)?.metas ?? [];
   }
   const listId = /^scrob_list_(\d+)$/.exec(id)?.[1];
@@ -249,7 +250,7 @@ const server = createServer(async (req, res) => {
     if (rest[0] === 'catalog' && (rest.length === 3 || rest.length === 4) && rest.at(-1).endsWith('.json')) {
       rest[rest.length - 1] = rest.at(-1).slice(0, -'.json'.length);
       const extra = new URLSearchParams(rest[3] ?? '');
-      const metas = catalogMetas(await getLists(user), decodeURIComponent(rest[2]), extra.get('genre'));
+      const metas = catalogMetas(user, await getLists(user), decodeURIComponent(rest[2]), extra.get('genre'));
       if (!metas) return send(404, { error: 'No such list' });
       const skip = Math.max(0, Number.parseInt(extra.get('skip') ?? '0', 10) || 0);
       return send(200, { metas: metas.slice(skip, skip + PAGE_SIZE) });
