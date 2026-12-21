@@ -110,6 +110,8 @@ npm test
 
 The tests use a simulated Scrob server, so you don't need a running instance. Contributions are accepted under the project's license.
 
+Thanks to [@moedesux](https://github.com/moedesux), who contributed the `MY_LISTS_EXCLUDE` setting ([#1](https://github.com/NeoMod/scrobio/pull/1)).
+
 ## License
 
 Copyright (C) 2026 NeoMod and Scrobio contributors.

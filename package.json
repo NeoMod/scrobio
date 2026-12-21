@@ -1,6 +1,6 @@
 {
   "name": "scrobio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Your Scrob watchlist and lists as Stremio catalogs. Unofficial.",
   "license": "AGPL-3.0-only",
   "repository": "github:NeoMod/scrobio",
