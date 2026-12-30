@@ -4,6 +4,7 @@
 //
 //   /<ACCESS_TOKEN>/aiometadata.json   import this in AIOMetadata (Catalogs > Import > From URL)
 //   /<ACCESS_TOKEN>/manifest.json      plain Stremio manifest
+//   /<ACCESS_TOKEN>/calendar/manifest.json   optional second addon, see calendar.mjs
 //   /health                            liveness, no token needed
 //
 // Catalogs:
@@ -19,6 +20,7 @@
 import { createServer } from 'node:http';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { calendarManifest, calendarRequest, calendarShows } from './calendar.mjs';
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
@@ -161,12 +163,14 @@ function allLists(lists) {
   return [...out.values()];
 }
 
+const inMyLists = (user, lists) => lists.filter((list) => !list.watchlist && !user.exclude.has(list.name.toLowerCase()));
+
 function catalogMetas(user, lists, id, genre) {
   if (id === 'scrob_watchlist') return lists.find((list) => list.watchlist)?.metas ?? [];
   const own = lists.filter((list) => !list.watchlist);
   if (id === 'scrob_lists') {
     const wanted = (genre ?? '').trim().toLowerCase();
-    if (!wanted || wanted === 'none') return allLists(own.filter((list) => !user.exclude.has(list.name.toLowerCase())));
+    if (!wanted || wanted === 'none') return allLists(inMyLists(user, lists));
     return own.find((list) => list.name.toLowerCase() === wanted)?.metas ?? [];
   }
   const listId = /^scrob_list_(\d+)$/.exec(id)?.[1];
@@ -223,6 +227,18 @@ function aiometadataSetup(user, lists) {
   };
 }
 
+// ---- Calendar ----
+
+/** Shows on the Watchlist and in My Lists. */
+async function calendarMetas(user, library) {
+  const lists = await getLists(user);
+  const listed = [...lists.filter((list) => list.watchlist), ...inMyLists(user, lists)].flatMap(({ metas }) => metas);
+  return calendarShows(listed, library, async (id) => {
+    const [source, number] = id.split(':');
+    return (await scrob(user, source === 'tvdb' ? `/shows/tvdb/${number}` : `/shows/${number}`)).imdb_id;
+  });
+}
+
 // ---- HTTP ----
 
 const server = createServer(async (req, res) => {
@@ -246,6 +262,12 @@ const server = createServer(async (req, res) => {
 
     if (rest.length === 1 && rest[0] === 'manifest.json') return send(200, manifest(user, await getLists(user)));
     if (rest.length === 1 && rest[0] === 'aiometadata.json') return send(200, aiometadataSetup(user, await getLists(user)));
+
+    if (rest[0] === 'calendar') {
+      if (rest.length === 2 && rest[1] === 'manifest.json') return send(200, calendarManifest(user, version));
+      const library = calendarRequest(rest.slice(1));
+      if (library) return send(200, { metasDetailed: await calendarMetas(user, library) });
+    }
 
     if (rest[0] === 'catalog' && (rest.length === 3 || rest.length === 4) && rest.at(-1).endsWith('.json')) {
       rest[rest.length - 1] = rest.at(-1).slice(0, -'.json'.length);

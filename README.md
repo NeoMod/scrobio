@@ -51,6 +51,16 @@ If AIOMetadata reaches Scrobio at a private address, add that host to its `OUTBO
 
 Install `https://lists.example.com/<ACCESS_TOKEN>/manifest.json` as an addon. You get the two rows above plus one row per list. Titles Scrob knows only by TMDB or TVDB id need a metadata addon that understands those ids.
 
+## Show listed series in the Stremio calendar (optional)
+
+Stremio's calendar only follows series in your library. To add the shows on your Watchlist and in My Lists, install `https://lists.example.com/<ACCESS_TOKEN>/calendar/manifest.json` in Stremio as an addon of its own. It works with or without AIOMetadata, and removing it does not affect your lists.
+
+- Your Stremio library needs at least one series, or Stremio does not ask addons for calendar entries.
+- Shows already in your library are left out, so they don't appear twice.
+- Lists in `MY_LISTS_EXCLUDE` are left out here too.
+- Episode dates come from Cinemeta, Stremio's own metadata addon, and are refreshed every 3 hours. Scrobio sends it the IMDb ids of the listed shows. Shows without an IMDb id don't appear.
+- The first load can be slow while Scrob looks up missing IMDb ids.
+
 ## What updates by itself
 
 | Change in Scrob | What to do |
