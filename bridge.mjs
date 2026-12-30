@@ -4,6 +4,7 @@
 //
 //   /<ACCESS_TOKEN>/aiometadata.json   import this in AIOMetadata (Catalogs > Import > From URL)
 //   /<ACCESS_TOKEN>/manifest.json      plain Stremio manifest
+//   /<ACCESS_TOKEN>/calendar/manifest.json   optional second addon, see calendar.mjs
 //   /health                            liveness, no token needed
 //
 // Catalogs:
@@ -19,7 +20,9 @@
 import { createServer } from 'node:http';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { calendarManifest, calendarRequest, calendarShows } from './calendar.mjs';
 
+const icons = new Map(['/logo.png', '/calendar.png'].map((path) => [path, readFileSync(new URL(`.${path}`, import.meta.url))]));
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 const env = (name, fallback = '') => (process.env[name] ?? fallback).trim();
@@ -161,12 +164,14 @@ function allLists(lists) {
   return [...out.values()];
 }
 
+const inMyLists = (user, lists) => lists.filter((list) => !list.watchlist && !user.exclude.has(list.name.toLowerCase()));
+
 function catalogMetas(user, lists, id, genre) {
   if (id === 'scrob_watchlist') return lists.find((list) => list.watchlist)?.metas ?? [];
   const own = lists.filter((list) => !list.watchlist);
   if (id === 'scrob_lists') {
     const wanted = (genre ?? '').trim().toLowerCase();
-    if (!wanted || wanted === 'none') return allLists(own.filter((list) => !user.exclude.has(list.name.toLowerCase())));
+    if (!wanted || wanted === 'none') return allLists(inMyLists(user, lists));
     return own.find((list) => list.name.toLowerCase() === wanted)?.metas ?? [];
   }
   const listId = /^scrob_list_(\d+)$/.exec(id)?.[1];
@@ -182,6 +187,7 @@ function manifest(user, lists) {
     id: `org.scrob.bridge${user.suffix}`,
     version,
     name: 'Scrob',
+    logo: `${PUBLIC_URL}/logo.png`,
     // The AGPL asks modified versions to offer their source to the people using them: point this at yours.
     description: 'Your Scrob watchlist and lists. Source: https://github.com/NeoMod/scrobio',
     resources: ['catalog'],
@@ -223,6 +229,18 @@ function aiometadataSetup(user, lists) {
   };
 }
 
+// ---- Calendar ----
+
+/** Shows on the Watchlist and in My Lists. */
+async function calendarMetas(user, library) {
+  const lists = await getLists(user);
+  const listed = [...lists.filter((list) => list.watchlist), ...inMyLists(user, lists)].flatMap(({ metas }) => metas);
+  return calendarShows(listed, library, async (id) => {
+    const [source, number] = id.split(':');
+    return (await scrob(user, source === 'tvdb' ? `/shows/tvdb/${number}` : `/shows/${number}`)).imdb_id;
+  });
+}
+
 // ---- HTTP ----
 
 const server = createServer(async (req, res) => {
@@ -238,6 +256,10 @@ const server = createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, { error: 'Method not allowed' });
     const path = req.url.split('?')[0];
     if (path === '/health') return send(200, { ok: true });
+    if (icons.has(path)) {
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=86400' });
+      return res.end(req.method === 'HEAD' ? undefined : icons.get(path));
+    }
 
     const [, token = '', ...rest] = path.split('/');
     const given = digest(token);
@@ -246,6 +268,12 @@ const server = createServer(async (req, res) => {
 
     if (rest.length === 1 && rest[0] === 'manifest.json') return send(200, manifest(user, await getLists(user)));
     if (rest.length === 1 && rest[0] === 'aiometadata.json') return send(200, aiometadataSetup(user, await getLists(user)));
+
+    if (rest[0] === 'calendar') {
+      if (rest.length === 2 && rest[1] === 'manifest.json') return send(200, calendarManifest(user, version, `${PUBLIC_URL}/calendar.png`));
+      const library = calendarRequest(rest.slice(1));
+      if (library) return send(200, { metasDetailed: await calendarMetas(user, library) });
+    }
 
     if (rest[0] === 'catalog' && (rest.length === 3 || rest.length === 4) && rest.at(-1).endsWith('.json')) {
       rest[rest.length - 1] = rest.at(-1).slice(0, -'.json'.length);
