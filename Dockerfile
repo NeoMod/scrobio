@@ -1,7 +1,7 @@
 FROM node:24-alpine
 
 WORKDIR /app
-COPY package.json bridge.mjs calendar.mjs LICENSE ./
+COPY package.json bridge.mjs calendar.mjs calendar.png LICENSE ./
 
 ENV NODE_ENV=production
 EXPOSE 7010

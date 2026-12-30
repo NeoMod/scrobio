@@ -14,11 +14,12 @@ const LOOKUPS_AT_ONCE = 4;
 const FRESH_MS = 3 * 3600_000;
 const RETRY_MS = 5 * 60_000;
 
-export function calendarManifest(user, version) {
+export function calendarManifest(user, version, logo) {
   return {
     id: `org.scrob.bridge.calendar${user.suffix}`,
     version,
     name: 'Scrob Calendar',
+    logo,
     description: 'Episodes of the shows on your Scrob lists, in the Stremio calendar. Source: https://github.com/NeoMod/scrobio',
     resources: ['catalog'],
     types: ['series'],

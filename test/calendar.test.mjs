@@ -59,6 +59,14 @@ test('the calendar is an addon of its own and the list addon does not mention it
   assert.equal((await fetch(`${base}/${TOKEN}/calendar/catalog/series/other/x.json`)).status, 404);
 });
 
+test('the calendar addon has an icon, readable without a token', async () => {
+  const { logo } = await (await fetch(`${base}/${TOKEN}/calendar/manifest.json`)).json();
+  assert.equal(logo, 'https://x.y/calendar.png');
+  const res = await fetch(base + new URL(logo).pathname);
+  assert.equal(res.headers.get('content-type'), 'image/png');
+  assert.equal(Buffer.from(await res.arrayBuffer()).toString('latin1', 1, 4), 'PNG');
+});
+
 test('answers with listed shows, whatever id Scrob has, minus films, excluded lists and failed lookups', async () => {
   assert.deepEqual(await calendar('tt500'), ['tt1', 'tt2', 'tt3']);
 });

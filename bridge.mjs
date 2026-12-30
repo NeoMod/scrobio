@@ -22,6 +22,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { calendarManifest, calendarRequest, calendarShows } from './calendar.mjs';
 
+const calendarIcon = readFileSync(new URL('./calendar.png', import.meta.url));
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 const env = (name, fallback = '') => (process.env[name] ?? fallback).trim();
@@ -254,6 +255,10 @@ const server = createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, { error: 'Method not allowed' });
     const path = req.url.split('?')[0];
     if (path === '/health') return send(200, { ok: true });
+    if (path === '/calendar.png') {
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=86400' });
+      return res.end(req.method === 'HEAD' ? undefined : calendarIcon);
+    }
 
     const [, token = '', ...rest] = path.split('/');
     const given = digest(token);
@@ -264,7 +269,7 @@ const server = createServer(async (req, res) => {
     if (rest.length === 1 && rest[0] === 'aiometadata.json') return send(200, aiometadataSetup(user, await getLists(user)));
 
     if (rest[0] === 'calendar') {
-      if (rest.length === 2 && rest[1] === 'manifest.json') return send(200, calendarManifest(user, version));
+      if (rest.length === 2 && rest[1] === 'manifest.json') return send(200, calendarManifest(user, version, `${PUBLIC_URL}/calendar.png`));
       const library = calendarRequest(rest.slice(1));
       if (library) return send(200, { metasDetailed: await calendarMetas(user, library) });
     }
