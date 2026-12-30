@@ -9,7 +9,8 @@ Unofficial companion, not affiliated with Scrob, Stremio or AIOMetadata.
 - **Several users.** One container serves up to nine Scrob users, each with a private URL.
 - **You choose what gets mixed.** Each user can [keep lists out of the My Lists row](#leave-lists-out-of-my-lists).
 - **Survives Scrob restarts.** The last good copy is served while Scrob is down.
-- **Small.** One file, no npm packages, no database.
+- **Calendar.** An optional second addon shows [episodes of your listed series in Stremio's calendar](#show-your-lists-in-the-stremio-calendar-optional).
+- **Small.** Two short scripts, no npm packages, no database.
 
 ![Stremio home screen with a Watchlist row and a My Lists row from Scrob](docs/home.png)
 
@@ -51,15 +52,22 @@ If AIOMetadata reaches Scrobio at a private address, add that host to its `OUTBO
 
 Install `https://lists.example.com/<ACCESS_TOKEN>/manifest.json` as an addon. You get the two rows above plus one row per list. Titles Scrob knows only by TMDB or TVDB id need a metadata addon that understands those ids.
 
-## Show listed series in the Stremio calendar (optional)
+## Show your lists in the Stremio calendar (optional)
 
-Stremio's calendar only follows series in your library. To add the shows on your Watchlist and in My Lists, install `https://lists.example.com/<ACCESS_TOKEN>/calendar/manifest.json` in Stremio as an addon of its own. It works with or without AIOMetadata, and removing it does not affect your lists.
+Stremio's calendar only follows series in your library, so shows that are only on a Scrob list don't appear in it. **Scrob Calendar** is a second, separate addon that adds them. It comes with Scrobio 1.1.0 and later, needs no extra settings, and works with or without AIOMetadata.
 
-- Your Stremio library needs at least one series, or Stremio does not ask addons for calendar entries.
-- Shows already in your library are left out, so they don't appear twice.
-- Lists in `MY_LISTS_EXCLUDE` are left out here too.
-- Episode dates come from Cinemeta, Stremio's own metadata addon, and are refreshed every 3 hours. Scrobio sends it the IMDb ids of the listed shows. Shows without an IMDb id don't appear.
-- The first load can be slow while Scrob looks up missing IMDb ids.
+1. If you already run Scrobio, update it: `docker compose pull && docker compose up -d`.
+2. In Stremio, install `https://lists.example.com/<ACCESS_TOKEN>/calendar/manifest.json` as an addon. Keep your list addon or AIOMetadata as it is.
+3. Make sure your Stremio library has at least one series. Without one, Stremio doesn't ask addons for calendar entries.
+4. Open the calendar. The first load can be slow while Scrob looks up missing IMDb ids; if it looks empty, open it again after a minute.
+
+Good to know:
+
+- **Which shows:** the series on your Watchlist and in My Lists. Lists in `MY_LISTS_EXCLUDE` are left out here too.
+- **No duplicates:** shows already in your library are left out, because Stremio lists them itself.
+- **Episode dates** come from Cinemeta, Stremio's own metadata addon, and are refreshed every 3 hours. Shows without an IMDb id don't appear.
+- **Several users:** each person installs the link with their own token.
+- **To remove it,** uninstall Scrob Calendar in Stremio. Your lists are not affected.
 
 ## What updates by itself
 
@@ -96,13 +104,14 @@ Users can share one AIOMetadata configuration. Tag each person's two rows with t
 |---|---|---|
 | `DISPLAY_TYPE` | `mix` | The word Stremio shows after the row name: "My Lists - Mix". Stremio always shows one |
 | `CACHE_SECONDS` | `300` | How long lists are kept before Scrob is asked again |
-| `MY_LISTS_EXCLUDE` | | Lists to [leave out of the My Lists row](#leave-lists-out-of-my-lists), separated by commas. First user only; `MY_LISTS_EXCLUDE_2` to `_9` for the others |
+| `MY_LISTS_EXCLUDE` | | Lists to [leave out of the My Lists row](#leave-lists-out-of-my-lists) and the calendar, separated by commas. First user only; `MY_LISTS_EXCLUDE_2` to `_9` for the others |
 | `PORT` | `7010` | Port inside the container |
 
 ## Security
 
 - **Access:** each user's lists are available only through a URL containing their `ACCESS_TOKEN`. Anyone with that URL can view the lists, so treat it like a password and serve it over HTTPS.
 - **Permissions:** Scrobio never writes to Scrob, and the Scrob API key is never included in a response.
+- **Outside services:** the list addon only contacts Scrob. If you use the calendar addon, Scrobio also sends the IMDb ids of the listed shows to Cinemeta, without names, tokens or list names.
 - **Container:** it runs as a non-root user. The provided compose file also makes the filesystem read-only and drops all Linux capabilities.
 - **Replacing a token:** set a new `ACCESS_TOKEN`, run `docker compose up -d`, then import again in AIOMetadata or reinstall the addon. The old URL stops working immediately.
 
@@ -110,7 +119,7 @@ Users can share one AIOMetadata configuration. Tag each person's two rows with t
 
 Bug reports, ideas and pull requests are welcome. Please [open an issue](https://github.com/NeoMod/scrobio/issues/new/choose) before starting on a larger change, and remove tokens and API keys from logs and screenshots.
 
-Scrobio is a single file, `bridge.mjs`, with no dependencies. With Node.js 22 or later:
+Scrobio is two files with no dependencies: `bridge.mjs` serves the lists and `calendar.mjs` the optional calendar addon. With Node.js 22 or later:
 
 ```bash
 git clone https://github.com/NeoMod/scrobio.git
@@ -118,7 +127,7 @@ cd scrobio
 npm test
 ```
 
-The tests use a simulated Scrob server, so you don't need a running instance. Contributions are accepted under the project's license.
+The tests use simulated Scrob and Cinemeta servers, so you don't need a running instance. Contributions are accepted under the project's license.
 
 Thanks to [@moedesux](https://github.com/moedesux), who contributed the `MY_LISTS_EXCLUDE` setting ([#1](https://github.com/NeoMod/scrobio/pull/1)).
 
