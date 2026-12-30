@@ -22,7 +22,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { calendarManifest, calendarRequest, calendarShows } from './calendar.mjs';
 
-const calendarIcon = readFileSync(new URL('./calendar.png', import.meta.url));
+const icons = new Map(['/logo.png', '/calendar.png'].map((path) => [path, readFileSync(new URL(`.${path}`, import.meta.url))]));
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 const env = (name, fallback = '') => (process.env[name] ?? fallback).trim();
@@ -187,6 +187,7 @@ function manifest(user, lists) {
     id: `org.scrob.bridge${user.suffix}`,
     version,
     name: 'Scrob',
+    logo: `${PUBLIC_URL}/logo.png`,
     // The AGPL asks modified versions to offer their source to the people using them: point this at yours.
     description: 'Your Scrob watchlist and lists. Source: https://github.com/NeoMod/scrobio',
     resources: ['catalog'],
@@ -255,9 +256,9 @@ const server = createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, { error: 'Method not allowed' });
     const path = req.url.split('?')[0];
     if (path === '/health') return send(200, { ok: true });
-    if (path === '/calendar.png') {
+    if (icons.has(path)) {
       res.writeHead(200, { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=86400' });
-      return res.end(req.method === 'HEAD' ? undefined : calendarIcon);
+      return res.end(req.method === 'HEAD' ? undefined : icons.get(path));
     }
 
     const [, token = '', ...rest] = path.split('/');
