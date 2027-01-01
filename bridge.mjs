@@ -82,6 +82,9 @@ const image = (path, size) => {
 const stremioId = (imdb, tmdb, tvdb) =>
   (/^tt\d+$/.test(imdb ?? '') && imdb) || (tmdb && `tmdb:${tmdb}`) || (tvdb && `tvdb:${tvdb}`) || null;
 
+// The TMDB and TVDB ids Scrob has for a show. The calendar matches the library against them; catalogs leave them out.
+const knownIds = (tmdb, tvdb) => [tmdb && `tmdb:${tmdb}`, tvdb && `tvdb:${tvdb}`].filter(Boolean);
+
 /** A list entry as a Stremio meta. Seasons and episodes stand for their show. */
 function toMeta(media) {
   const year = /^\d{4}/.exec(media.release_date ?? '')?.[0];
@@ -95,14 +98,14 @@ function toMeta(media) {
   if (media.type === 'series') {
     const id = stremioId(media.imdb_id, media.tmdb_id, media.tvdb_id);
     return id && {
-      id, type: 'series', name: media.show_title ?? media.title,
+      id, ids: knownIds(media.tmdb_id, media.tvdb_id), type: 'series', name: media.show_title ?? media.title,
       poster: image(media.show_poster_path ?? media.poster_path, 'w500'), background: image(media.backdrop_path, 'w1280'), releaseInfo: year,
     };
   }
   if (media.type === 'episode') {
     // The ids on an episode are the episode's own, so only the show's are usable.
     const id = stremioId(null, media.show_tmdb_id, media.show_tvdb_id);
-    return id && { id, type: 'series', name: media.show_title, poster: image(media.show_poster_path, 'w500') };
+    return id && { id, ids: knownIds(media.show_tmdb_id, media.show_tvdb_id), type: 'series', name: media.show_title, poster: image(media.show_poster_path, 'w500') };
   }
   return null;
 }
@@ -281,7 +284,7 @@ const server = createServer(async (req, res) => {
       const metas = catalogMetas(user, await getLists(user), decodeURIComponent(rest[2]), extra.get('genre'));
       if (!metas) return send(404, { error: 'No such list' });
       const skip = Math.max(0, Number.parseInt(extra.get('skip') ?? '0', 10) || 0);
-      return send(200, { metas: metas.slice(skip, skip + PAGE_SIZE) });
+      return send(200, { metas: metas.slice(skip, skip + PAGE_SIZE).map(({ ids, ...meta }) => meta) });
     }
     return send(404, { error: 'Not found' });
   } catch (error) {

@@ -85,15 +85,18 @@ let refreshing = Promise.resolve();
 
 /** Shows with their episodes. lookUp turns a tmdb: or tvdb: id into an IMDb id. */
 export async function calendarShows(listed, library, lookUp) {
-  const ids = [...new Set(listed.filter(({ type }) => type === 'series').map(({ id }) => id))];
+  const series = listed.filter(({ type }) => type === 'series');
+  const ids = [...new Set(series.map(({ id }) => id))];
   const listedImdb = () => [...new Set(ids.map(imdbId).filter(Boolean))];
   refreshing = refreshing.then(async () => {
-    await findImdbIds(ids, lookUp);
+    // Library ids come from the request, so only well-formed ones reach Scrob.
+    await findImdbIds([...new Set([...ids, ...library.filter((id) => /^(tmdb|tvdb):\d+$/.test(id))])], lookUp);
     await loadShows(listedImdb());
   });
   await refreshing;
-  // The library may hold a listed show under another of its ids.
-  const inLibrary = new Set(library.map((id) => imdbId(id) ?? id));
-  return listedImdb().map((id) => shows.get(id)?.value).filter((show) => show?.videos?.length
+  // The library may hold a listed show under another of its ids, known to Scrob or Cinemeta.
+  const inLibrary = new Set(library.flatMap((id) => [id, imdbId(id)]));
+  const owned = new Set(series.filter((show) => show.ids.some((id) => inLibrary.has(id))).map(({ id }) => imdbId(id)));
+  return listedImdb().map((id) => shows.get(id)?.value).filter((show) => show?.videos?.length && !owned.has(show.id)
     && ![show.id, `tmdb:${show.moviedb_id}`, `tvdb:${show.tvdb_id}`].some((id) => inLibrary.has(id)));
 }

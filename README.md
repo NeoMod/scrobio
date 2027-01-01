@@ -64,7 +64,8 @@ Stremio's calendar only follows series in your library, so shows that are only o
 Good to know:
 
 - **Which shows:** the series on your Watchlist and in My Lists. Lists in `MY_LISTS_EXCLUDE` are left out here too.
-- **No duplicates:** shows already in your library are left out, because Stremio lists them itself.
+- **Duplicates:** shows already in your library are left out, because Stremio lists them itself. One can still appear twice if its library id can't be matched, or if your library is so large that Stremio doesn't send that id: it sends each addon at most 100.
+- **Missing show?** If it's in your library under a TMDB or TVDB id, its episodes must come from a metadata addon with calendar support, such as AIOMetadata. Without one, remove the show from your library and Scrob Calendar will list it again, as long as it's on one of your Scrob lists.
 - **Episode dates** come from Cinemeta, Stremio's own metadata addon, and are refreshed every 3 hours. Shows without an IMDb id don't appear.
 - **Several users:** each person installs the link with their own token.
 - **To remove it,** uninstall Scrob Calendar in Stremio. Your lists are not affected.

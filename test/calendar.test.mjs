@@ -7,12 +7,13 @@ import { fileURLToPath } from 'node:url';
 const TOKEN = 'annaannaannaanna';
 const series = (title, ids) => ({ added_at: '2026-01-01', media: { type: 'series', title, ...ids } });
 const lists = {
-  1: { name: 'Watchlist', is_watchlist: true, items: [series('Imdb', { imdb_id: 'tt1', tmdb_id: 11 }), series('Tmdb', { tmdb_id: 22 })] },
-  2: { name: 'Mine', items: [series('Tvdb', { tvdb_id: 33 }), series('Again', { imdb_id: 'tt1' }), series('Broken', { tmdb_id: 99 }),
+  1: { name: 'Watchlist', is_watchlist: true, items: [series('Imdb', { imdb_id: 'tt1', tmdb_id: 11 }), series('Tmdb', { tmdb_id: 22, tvdb_id: 222 })] },
+  2: { name: 'Mine', items: [series('Tvdb', { tvdb_id: 33 }), series('Again', { imdb_id: 'tt1', tvdb_id: 111 }), series('Broken', { tmdb_id: 99 }),
     { added_at: '2026-01-01', media: { type: 'movie', title: 'Film', imdb_id: 'tt7' } }] },
   3: { name: 'Seen', items: [series('Seen', { imdb_id: 'tt4' })] },
 };
-const scrobPaths = { '/lists': { lists: Object.entries(lists).map(([id, list]) => ({ ...list, id: Number(id) })) }, '/shows/22': { imdb_id: 'tt2' }, '/shows/tvdb/33': { imdb_id: 'tt3' } };
+const scrobPaths = { '/lists': { lists: Object.entries(lists).map(([id, list]) => ({ ...list, id: Number(id) })) }, '/shows/22': { imdb_id: 'tt2' }, '/shows/tvdb/33': { imdb_id: 'tt3' },
+  '/shows/tvdb/1001': { imdb_id: 'tt1' }, '/shows/2002': { imdb_id: 'tt2' } };
 for (const [id, list] of Object.entries(lists)) scrobPaths[`/lists/${id}`] = list;
 
 let scrob, cinemeta, bridge, base;
@@ -78,8 +79,24 @@ test('leaves out shows the library already has, under any id', async () => {
   assert.deepEqual(await calendar('tmdb:11,tmdb:22,tvdb:33'), []);
 });
 
+test('leaves out library shows by ids only Scrob knows, without showing those ids in catalogs', async () => {
+  assert.deepEqual(await calendar('tvdb:111'), ['tt2', 'tt3']);
+  assert.deepEqual(await calendar('tvdb:222'), ['tt1', 'tt3']);
+  const { metas } = await (await fetch(`${base}/${TOKEN}/catalog/all/scrob_watchlist.json`)).json();
+  assert.ok(metas.length && metas.every((meta) => !('ids' in meta)));
+});
+
+test('asks Scrob about library ids that nothing else knows, and keeps shows when it has no answer', async () => {
+  assert.deepEqual(await calendar('tvdb:1001'), ['tt2', 'tt3']);
+  assert.deepEqual(await calendar('tmdb:2002'), ['tt1', 'tt3']);
+  assert.deepEqual(await calendar('tvdb:9009'), ['tt1', 'tt2', 'tt3']);
+  const before = lookups.length;
+  assert.deepEqual(await calendar('kitsu:1,tmdb:../lists,tvdb:'), ['tt1', 'tt2', 'tt3']);
+  assert.equal(lookups.length, before);
+});
+
 test('asks Cinemeta and Scrob once, not on every request', async () => {
-  await calendar('tt500');
+  await calendar('tt500,tvdb:1001,tvdb:9009');
   assert.equal(asked.length, 1);
-  assert.equal(lookups.length, 3);
+  assert.deepEqual(lookups, [...new Set(lookups)]);
 });
